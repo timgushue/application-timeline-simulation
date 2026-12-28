@@ -1,0 +1,11 @@
+# Private configuration and generated results
+config.local.json
+config.private.json
+*.local.json
+outputs/
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.DS_Store

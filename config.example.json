@@ -1,0 +1,60 @@
+{
+  "seed": 42,
+  "draws": 250000,
+  "timeline": {
+    "receipt_day_min": 0,
+    "receipt_day_max": 9,
+    "as_of_day": 35,
+    "known_transcription_day": null,
+    "move_day": 234,
+    "registration_day": 241,
+    "registration_target_day": 251,
+    "planning_deadline_day": 323
+  },
+  "policy": {
+    "intervention_after_days": 180,
+    "origin_min_days_since_aire_submission": 30
+  },
+  "durations": {
+    "transcription_pre_intervention": {
+      "p50": 180,
+      "p75": 270
+    },
+    "transcription_after_intervention": {
+      "p50": 45,
+      "p75": 75
+    },
+    "document_availability": {
+      "p50": 7,
+      "p75": 14
+    },
+    "aire_origin": {
+      "p50": 50,
+      "p75": 70
+    },
+    "appointment_origin": {
+      "p50": 21,
+      "p75": 36.49047714545321
+    },
+    "passport_delivery_origin": {
+      "p50": 7,
+      "p75": 12.479878782216508
+    },
+    "aire_destination_initial": {
+      "p50": 50,
+      "p75": 72.01189555914506
+    },
+    "aire_destination_transfer": {
+      "p50": 21,
+      "p75": 36.49047714545321
+    },
+    "appointment_destination": {
+      "p50": 21,
+      "p75": 33.15170631216093
+    }
+  },
+  "labels": {
+    "origin": "SF",
+    "destination": "Berlin"
+  }
+}

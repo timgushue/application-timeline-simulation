@@ -6,15 +6,15 @@ The public example uses relative days, no personal identifiers, and no actual ca
 
 ## Run
 
-Requires Python 3.10+.
+Requires Python 3.10+ and Poetry 2.x.
 
 ```bash
-python -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
-python simulation.py
-python -m unittest -v
+poetry install
+poetry run python simulation.py
+poetry run python -m unittest -v
 ```
+
+Dependencies are declared in `pyproject.toml` and pinned in the committed `poetry.lock`. This is a non-package Poetry project, so the simulation remains a standalone script. Use `poetry install` for reproducible environments; regenerate the lockfile only when intentionally changing dependencies.
 
 The CLI prints milestone probabilities and writes `outputs/cdf.csv` and `outputs/cdf.png`. The plot includes transcription, origin (SF) passport issuance, destination (Berlin) passport issuance, and their combined probability.
 
@@ -22,7 +22,7 @@ Customize the model by copying the example to an ignored local configuration:
 
 ```bash
 cp config.example.json config.local.json
-python simulation.py --config config.local.json --output outputs
+poetry run python simulation.py --config config.local.json --output outputs
 ```
 
 For actual calendar-date labels, optionally provide `--anchor-date YYYY-MM-DD` locally. Day zero is the earliest possible receipt by the issuing authority, not the court judgment date. Do not commit private configuration, case documents, actual dates, or generated outputs.
@@ -74,6 +74,8 @@ The route-specific curves are cumulative incidences under that move policy, rath
 These are provisional planning inputs, not measured process distributions. Stage durations are independently sampled conditional on route, but shared prerequisites correlate the completion times. The configuration also includes the receipt window, as-of day, move day, registration day/target, planning deadline, and intervention threshold.
 
 ### Updating as information arrives
+
+For an anonymized baseline update, edit `config.example.json`, then run `poetry run python simulation.py` and review the updated curves. Use an ignored local config for actual case details. If an agreed baseline changes, update the documented results and the statistical regression test alongside the configuration.
 
 - Narrow the receipt window when the official receipt is confirmed.
 - While transcription is pending, advance the as-of day; rejection sampling automatically updates the conditional distribution.

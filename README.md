@@ -61,7 +61,7 @@ The route-specific curves are cumulative incidences under that move policy, rath
 
 | Stage | P50 (days) | P75 (days) |
 |---|---:|---:|
-| Initial transcription duration | 180 | 270 |
+| Initial transcription duration | 169.71 | 203.66 |
 | After intervention | 45 | 75 |
 | Document availability | 7 | 14 |
 | Origin AIRE | 50 | 70 |
@@ -70,6 +70,8 @@ The route-specific curves are cumulative incidences under that move policy, rath
 | Destination initial AIRE | 50 | 72.01 |
 | Destination AIRE transfer | 21 | 36.49 |
 | Destination appointment | 21 | 33.15 |
+
+The revised initial transcription duration treats a 4–8 month planning range as P10–P90 (120–240 days, using 30-day months). Fitting the existing lognormal gives P50 = 169.71 days and P75 = 203.66 days. This percentile interpretation is an assumption, not an observed distribution or a hard minimum/maximum. The 180-day intervention policy and post-intervention duration assumptions are unchanged.
 
 These are provisional planning inputs, not measured process distributions. Stage durations are independently sampled conditional on route, but shared prerequisites correlate the completion times. The configuration also includes the receipt window, as-of day, move day, registration day/target, planning deadline, and intervention threshold.
 
@@ -91,12 +93,12 @@ With the supplied example configuration and seed:
 
 | Event by planning deadline | Probability |
 |---|---:|
-| Transcription | 96.60% |
-| Origin passport | 27.36% |
-| Destination passport | 36.06% |
-| Either passport route | 63.42% |
-| Passport still pending | 36.58% |
+| Transcription | 97.19% |
+| Origin passport | 20.50% |
+| Destination passport | 43.35% |
+| Either passport route | 63.85% |
+| Passport still pending | 36.15% |
 
-The earlier simulation using a different random-number generator produced 63.32% combined. The Python port retains the distributions and route policy; the small difference is Monte Carlo variation. The regression test allows a 0.4 percentage-point tolerance.
+The earlier baseline with initial transcription P50 = 180 and P75 = 270 gave 63.42% combined and 27.36% via the origin route. Narrowing the initial distribution reduces the probability of very early transcription, so the origin route becomes less likely despite a slightly higher combined completion probability. The regression test allows a 0.4 percentage-point tolerance.
 
 **Passport pending does not mean a person must leave a country.** Legal citizenship, right of residence, documentary proof and lawful-stay deadlines are distinct questions that are outside the model. This is a planning simulation, not immigration or legal advice.

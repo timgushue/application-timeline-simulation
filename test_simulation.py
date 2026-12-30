@@ -15,14 +15,14 @@ class SimulationTests(unittest.TestCase):
         cls.baseline = simulate(CONFIG)
 
     def test_baseline(self):
-        # Statistical regression against the prior accepted planning model:
-        # same distributions with a different seeded random-number generator.
+        # Statistical regression for the revised 4–8 month planning range
+        # (P10–P90) under the existing intervention and route policy.
         expected = {
-            "transcription": 0.965792,
-            "origin_passport": 0.273512,
-            "destination_passport": 0.359672,
-            "either_passport": 0.633184,
-            "passport_pending": 0.366816,
+            "transcription": 0.971872,
+            "origin_passport": 0.204968,
+            "destination_passport": 0.433504,
+            "either_passport": 0.638472,
+            "passport_pending": 0.361528,
         }
         probabilities = self.baseline.probabilities(CONFIG["timeline"]["planning_deadline_day"])
         for name, value in expected.items():

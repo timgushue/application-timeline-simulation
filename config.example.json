@@ -17,8 +17,8 @@
   },
   "durations": {
     "transcription_pre_intervention": {
-      "p50": 180,
-      "p75": 270
+      "p50": 169.70562748477138,
+      "p75": 203.66357515751287
     },
     "transcription_after_intervention": {
       "p50": 45,

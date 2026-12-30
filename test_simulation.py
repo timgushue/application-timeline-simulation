@@ -50,6 +50,32 @@ class SimulationTests(unittest.TestCase):
         np.testing.assert_allclose(curves["either_passport"] + curves["passport_pending"], 1)
         self.assertTrue(np.all(curves["either_passport"] <= curves["transcription"]))
 
+    def test_scenario_cdfs(self):
+        result = self.baseline
+        t = CONFIG["timeline"]
+        self.assertTrue(np.all(np.isfinite(result.origin_uncapped)))
+        self.assertTrue(np.all(np.isfinite(result.destination_uncapped)))
+        self.assertTrue(np.all(result.destination_uncapped >= t["registration_day"]))
+        self.assertTrue(np.all(result.origin_uncapped >= result.documents))
+        self.assertTrue(np.all(result.destination_uncapped >= result.documents))
+        last_day = int(np.ceil(max(result.origin_uncapped.max(), result.destination_uncapped.max())))
+        days = np.arange(last_day + 1)
+        scenarios = result.scenario_curves(days)
+        policy = result.curves(days)
+        for key in ("origin_scenario", "destination_scenario"):
+            self.assertTrue(np.all(np.diff(scenarios[key]) >= 0), key)
+            self.assertEqual(scenarios[key][-1], 1.0)
+            self.assertTrue(np.all(scenarios[key] <= policy["transcription"]))
+        # The SF CDF matches the move policy until departure, then keeps rising.
+        before_departure = days <= t["move_day"]
+        np.testing.assert_array_equal(scenarios["origin_scenario"][before_departure],
+                                      policy["origin_passport"][before_departure])
+        self.assertTrue(np.all(scenarios["destination_scenario"][days < t["registration_day"]] == 0))
+        self.assertAlmostEqual(scenarios["origin_scenario"][t["planning_deadline_day"]],
+                               0.6909, delta=0.004)
+        self.assertAlmostEqual(scenarios["destination_scenario"][t["planning_deadline_day"]],
+                               0.6053, delta=0.004)
+
     def test_known_transcription(self):
         config = copy.deepcopy(CONFIG)
         config["draws"] = 100

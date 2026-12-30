@@ -50,6 +50,7 @@ class Simulation:
     documents: np.ndarray
     aire_origin: np.ndarray
     origin_uncapped: np.ndarray
+    destination_uncapped: np.ndarray
     origin_passport: np.ndarray
     destination_passport: np.ndarray
 
@@ -79,6 +80,14 @@ class Simulation:
         )
         result["passport_pending"] = 1 - result["either_passport"]
         return result
+
+    def scenario_curves(self, days: np.ndarray) -> dict[str, np.ndarray]:
+        """Unconditional CDFs for the two alternative passport routes."""
+        return {
+            label: np.searchsorted(np.sort(events), days, side="right") / len(events)
+            for label, events in (("origin_scenario", self.origin_uncapped),
+                                  ("destination_scenario", self.destination_uncapped))
+        }
 
 
 def load_config(path: str | Path) -> dict:
@@ -165,6 +174,7 @@ def simulate(config: dict) -> Simulation:
         documents=documents,
         aire_origin=aire_origin,
         origin_uncapped=origin_uncapped,
+        destination_uncapped=destination_uncapped,
         origin_passport=np.where(origin_success, origin_uncapped, np.inf),
         destination_passport=np.where(origin_success, np.inf, destination_uncapped),
     )
@@ -208,12 +218,48 @@ def plot_curves(days, curves, config, path, anchor: date | None = None):
     plt.close(fig)
 
 
+def plot_scenario_curves(days, curves, config, path, anchor: date | None = None):
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    from matplotlib.dates import AutoDateLocator, ConciseDateFormatter
+    from matplotlib.ticker import PercentFormatter
+
+    t, labels = config["timeline"], config["labels"]
+    x = [anchor + timedelta(days=int(d)) for d in days] if anchor else days
+    fig, ax = plt.subplots(figsize=(11, 6), constrained_layout=True)
+    ax.plot(x, curves["origin_scenario"], label=f'{labels["origin"]} (no departure cutoff)',
+            color="#d97706", lw=2.5)
+    ax.plot(x, curves["destination_scenario"], label=f'{labels["destination"]} (after move)',
+            color="#0d9488", lw=2.5)
+    for key, label in (("move_day", "Move"), ("planning_deadline_day", "Planning deadline")):
+        day = t[key]
+        if days[0] <= day <= days[-1]:
+            xpos = anchor + timedelta(days=day) if anchor else day
+            ax.axvline(xpos, color="#9ca3af", lw=1, linestyle=":")
+            ax.text(xpos, 0.97, label, rotation=90, va="top", ha="right", fontsize=9)
+    ax.set(xlabel="Date" if anchor else "Days since first possible receipt",
+           ylabel="Probability of passport issuance", ylim=(0, 1),
+           title="Passport completion by application route")
+    ax.yaxis.set_major_formatter(PercentFormatter(1))
+    ax.grid(axis="y", alpha=0.2)
+    ax.legend(loc="lower right")
+    if anchor:
+        locator = AutoDateLocator()
+        ax.xaxis.set_major_locator(locator)
+        ax.xaxis.set_major_formatter(ConciseDateFormatter(locator))
+    fig.savefig(path, dpi=180)
+    plt.close(fig)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", default="config.example.json", type=Path)
     parser.add_argument("--output", default="outputs", type=Path)
     parser.add_argument("--anchor-date", type=date.fromisoformat,
                         help="Optional local date corresponding to day zero (YYYY-MM-DD)")
+    parser.add_argument("--scenario-full-tail", action="store_true",
+                        help="Plot the scenario CDFs through the last simulated completion")
     args = parser.parse_args()
     config = load_config(args.config)
     simulation = simulate(config)
@@ -229,6 +275,28 @@ def main():
         writer.writerows([int(d), *(float(curves[k][i]) for k in keys)]
                          for i, d in enumerate(days))
     plot_curves(days, curves, config, args.output / "cdf.png", args.anchor_date)
+
+    # Keep the full empirical CDF in the CSV, but focus the default plot on the
+    # main distribution rather than compressing it for a few extreme tail draws.
+    scenario_events = (simulation.origin_uncapped, simulation.destination_uncapped)
+    last_day = int(np.ceil(max(np.max(events) for events in scenario_events)))
+    scenario_days = np.arange(days[0], max(last_day, days[-1]) + 1)
+    scenario_curves = simulation.scenario_curves(scenario_days)
+    with open(args.output / "scenario_cdf.csv", "w", newline="", encoding="utf-8") as file:
+        writer = csv.writer(file)
+        keys = list(scenario_curves)
+        writer.writerow(["day", *(["date"] if args.anchor_date else []), *keys])
+        for i, day in enumerate(scenario_days):
+            date_column = [(args.anchor_date + timedelta(days=int(day))).isoformat()] if args.anchor_date else []
+            writer.writerow([int(day), *date_column, *(float(scenario_curves[k][i]) for k in keys)])
+    plot_end = scenario_days[-1] if args.scenario_full_tail else max(
+        days[-1], int(np.ceil(max(np.quantile(events, 0.999) for events in scenario_events)))
+    )
+    visible = scenario_days <= plot_end
+    plot_scenario_curves(scenario_days[visible],
+                         {key: values[visible] for key, values in scenario_curves.items()},
+                         config, args.output / "scenario_cdf.png", args.anchor_date)
+
     for label, day in (("Move", t["move_day"]), ("Registration target", t["registration_target_day"]),
                        ("Planning deadline", t["planning_deadline_day"])):
         print(f"{label} (day {day})")

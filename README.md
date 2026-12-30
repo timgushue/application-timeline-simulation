@@ -16,7 +16,10 @@ poetry run python -m unittest -v
 
 Dependencies are declared in `pyproject.toml` and pinned in the committed `poetry.lock`. This is a non-package Poetry project, so the simulation remains a standalone script. Use `poetry install` for reproducible environments; regenerate the lockfile only when intentionally changing dependencies.
 
-The CLI prints milestone probabilities and writes `outputs/cdf.csv` and `outputs/cdf.png`. The plot includes transcription, origin (SF) passport issuance, destination (Berlin) passport issuance, and their combined probability.
+The CLI prints milestone probabilities and writes two sets of results:
+
+- `outputs/cdf.csv` and `outputs/cdf.png`: transcription, origin (SF) passport issuance, destination (Berlin) passport issuance, and their combined probability under the fixed relocation policy.
+- `outputs/scenario_cdf.csv` and `outputs/scenario_cdf.png`: separate passport CDFs for continuing in SF without a departure cutoff or applying in Berlin after the move. Both approach 100%; the CSV extends through the last simulated completion, while the default plot focuses on at least the first 99.9% of both distributions. Use `--scenario-full-tail` to display every simulated completion in the plot.
 
 Customize the model by copying the example to an ignored local configuration:
 
@@ -25,7 +28,7 @@ cp config.example.json config.local.json
 poetry run python simulation.py --config config.local.json --output outputs
 ```
 
-For actual calendar-date labels, optionally provide `--anchor-date YYYY-MM-DD` locally. Day zero is the earliest possible receipt by the issuing authority, not the court judgment date. Do not commit private configuration, case documents, actual dates, or generated outputs.
+For actual calendar-date labels, optionally provide `--anchor-date YYYY-MM-DD` locally. This labels both plots and adds a date column to the scenario CSV. Day zero is the earliest possible receipt by the issuing authority, not the court judgment date. Do not commit private configuration, case documents, actual dates, or generated outputs.
 
 ## Model
 
@@ -55,7 +58,9 @@ Both routes depend on the **same** transcription and document-availability draws
 - If the passport is issued by the fixed departure day, the trial is assigned to the origin route.
 - Otherwise the trial switches to the destination route. Destination AIRE starts after both document availability and local address registration. If origin AIRE was complete by departure, use the transfer-duration distribution; otherwise use initial registration. Destination issuance is assumed to occur at the appointment once prerequisites are met.
 
-The route-specific curves are cumulative incidences under that move policy, rather than two independent unconditional CDFs. They sum to the combined passport probability at each time. The origin curve is flat after departure. The model does not include an origin return trip, issuance in Italy, or multiple attempts in parallel.
+The original route-specific curves are cumulative incidences under that move policy, rather than two unconditional CDFs. They sum to the combined passport probability at each time. The origin curve is flat after departure. The model does not include an origin return trip, issuance in Italy, or multiple attempts in parallel.
+
+The scenario-comparison curves use the same simulation draws before applying the route-selection masks. SF assumes the applicant continues that route without a departure cutoff. Berlin assumes the applicant applies there after moving and registering locally, transferring any origin AIRE already completed by departure. Berlin includes all trials, even ones that would have finished in SF before departure. Both CDFs therefore reach 100% in the finite simulation, but cannot be added together; they compare alternative scenarios rather than the outcomes of a single relocation strategy.
 
 ### Example parameters and their status
 
